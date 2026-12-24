@@ -864,7 +864,8 @@
     if (logoModel) logoModel.innerHTML = suffix;
     const pvLogoModel = document.getElementById('pvLogoModel');
     if (pvLogoModel) pvLogoModel.innerHTML = suffix;
-    document.getElementById('curLabel').textContent = state.currency;
+    const curLabel = document.getElementById('curLabel');
+    if (curLabel) curLabel.textContent = state.currency;
     renderCurrencyMenu();
     renderPanelTitles();
     document.getElementById('summaryNote').textContent =
