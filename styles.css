@@ -1988,3 +1988,26 @@ p { margin: 0 0 0.8em; color: var(--text-dim); }
 .vat-toggle input:focus-visible + .vat-slider { box-shadow: 0 0 0 2px var(--accent-soft); }
 .vat-text { font-size: 0.78rem; color: var(--text-dim); white-space: nowrap; }
 .vat-toggle-card { margin: 0 0 10px; }
+
+
+/* ---------- Einklappbare Beschreibungen (Mobile) ---------- */
+
+.desc-toggle { display: none; }
+
+@media (max-width: 720px) {
+  .opt-desc.clampable:not(.expanded) {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .desc-toggle {
+    display: inline-block;
+    background: none;
+    border: 0;
+    padding: 4px 0 0;
+    color: var(--accent-2);
+    font: 600 0.78rem 'Inter', sans-serif;
+    cursor: pointer;
+  }
+}

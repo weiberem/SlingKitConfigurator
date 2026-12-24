@@ -295,6 +295,63 @@
     }
   }
 
+  /* -------- Einklappbare Beschreibungen (Mobile) --------
+     Auf <=720px werden Options-Beschreibungen auf 2 Zeilen gekürzt und
+     per "Mehr"-Button aufklappbar. Der Aufklapp-Zustand überlebt
+     Re-Renders (expandedDescs, Schlüssel = data-Attribut der Karte). */
+
+  const expandedDescs = new Set();
+
+  function descKey(el) {
+    const host = el.closest('[data-part],[data-extra],[data-av],[data-engine],[data-prop],[data-service]');
+    if (!host) return null;
+    for (const a of ['data-part', 'data-extra', 'data-av', 'data-engine', 'data-prop', 'data-service']) {
+      if (host.hasAttribute(a)) return a + ':' + host.getAttribute(a);
+    }
+    return null;
+  }
+
+  function descToggleLabel(expanded) {
+    if (state.lang === 'EN') return expanded ? 'Less ▴' : 'More ▾';
+    return expanded ? 'Weniger ▴' : 'Mehr ▾';
+  }
+
+  function setupDescToggles() {
+    const mobile = window.matchMedia('(max-width: 720px)').matches;
+    document.querySelectorAll('.opt-desc').forEach(el => {
+      const key = descKey(el);
+      if (!key) return;
+      let btn = (el.nextElementSibling && el.nextElementSibling.classList && el.nextElementSibling.classList.contains('desc-toggle'))
+        ? el.nextElementSibling : null;
+      if (!mobile) {
+        el.classList.remove('clampable', 'expanded');
+        if (btn) btn.remove();
+        return;
+      }
+      el.classList.add('clampable');
+      const expanded = expandedDescs.has(key);
+      el.classList.toggle('expanded', expanded);
+      if (el.offsetParent === null) return;           // verstecktes Panel
+      const overflows = expanded || el.scrollHeight > el.clientHeight + 2;
+      if (!overflows) { if (btn) btn.remove(); return; }
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'desc-toggle';
+        el.after(btn);
+        btn.addEventListener('click', e => {
+          e.stopPropagation(); e.preventDefault();
+          if (expandedDescs.has(key)) expandedDescs.delete(key); else expandedDescs.add(key);
+          const now = expandedDescs.has(key);
+          el.classList.toggle('expanded', now);
+          btn.textContent = descToggleLabel(now);
+        });
+        btn.addEventListener('keydown', e => e.stopPropagation());
+      }
+      btn.textContent = descToggleLabel(expanded);
+    });
+  }
+
   /* -------- Sprache (DE/EN) --------
      Die Seite rendert immer deutsch; translateDom() übersetzt danach alle
      Text-Knoten über das Wörterbuch in data/i18n-en.js. Statische Knoten
@@ -744,6 +801,7 @@
       if (id === 'compare') renderComparePanel();
       if (id === 'summary') renderFullSummaryPanel();
       renderSidebar();
+      setupDescToggles();
       translateDom();
     };
     if (cur && !cur.hidden) {
@@ -2208,6 +2266,7 @@
     if (state.activeSection === 'summary') renderFullSummaryPanel();
     if (state.activeSection === 'saved') renderSavedPanel();
     if (state.activeSection === 'compare') renderComparePanel();
+    setupDescToggles();
     translateDom();
   }
 
@@ -2434,6 +2493,12 @@
     if (ctaBtn) ctaBtn.addEventListener('click', () => {
       setSection('summary');
       setTimeout(() => document.getElementById('inquiryForm')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 260);
+    });
+
+    let resizeT = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeT);
+      resizeT = setTimeout(() => { setupDescToggles(); translateDom(); }, 200);
     });
 
     window.addEventListener('hashchange', () => {
