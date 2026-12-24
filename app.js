@@ -52,19 +52,34 @@
     return cfg;
   }
 
+  /* Validiert eine Konfiguration aus URL-Hash, Lade-Schlüssel oder
+     localStorage. Fremde/defekte Daten dürfen die App nie crashen:
+     alles wird auf erwartete Typen gezwungen, unbekannte Modelle
+     fallen auf den Standard zurück. */
+  function sanitizeConfig(cfg) {
+    if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) return null;
+    const strArr = v => Array.isArray(v) ? v.filter(x => typeof x === 'string') : [];
+    const obj = v => (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+    const clean = {
+      modelId: (typeof cfg.modelId === 'string' && CATALOG.models.some(m => m.id === cfg.modelId)) ? cfg.modelId : 'tsi',
+      parts: strArr(cfg.parts),
+      engineId: typeof cfg.engineId === 'string' ? cfg.engineId : null,
+      engineAddons: obj(cfg.engineAddons),
+      propellerId: (typeof cfg.propellerId === 'string' && CATALOG.propellers.some(p => p.id === cfg.propellerId)) ? cfg.propellerId : null,
+      propellerAddons: obj(cfg.propellerAddons),
+      avionicsId: (typeof cfg.avionicsId === 'string' && CATALOG.avionics.some(a => a.id === cfg.avionicsId)) ? cfg.avionicsId : null,
+      avionicsOptions: strArr(cfg.avionicsOptions),
+      extras: strArr(cfg.extras),
+      services: strArr(cfg.services),
+      quickbuild: strArr(cfg.quickbuild)
+    };
+    if (!clean.avionicsId) clean.avionicsOptions = [];
+    return clean;
+  }
+
   function loadCurrent() {
     try {
-      const c = JSON.parse(localStorage.getItem(KEY_CURRENT));
-      if (c) {
-        if (!Array.isArray(c.services))   c.services = [];
-        if (!Array.isArray(c.quickbuild)) c.quickbuild = [];
-        if (!Array.isArray(c.avionicsOptions)) c.avionicsOptions = [];
-        if (!c.propellerAddons || typeof c.propellerAddons !== 'object') c.propellerAddons = {};
-        if (!c.engineAddons || typeof c.engineAddons !== 'object') c.engineAddons = {};
-        if (c.propellerId && !CATALOG.propellers.some(p => p.id === c.propellerId)) c.propellerId = null;
-        if (c.avionicsId && !CATALOG.avionics.some(a => a.id === c.avionicsId)) { c.avionicsId = null; c.avionicsOptions = []; }
-      }
-      return c;
+      return sanitizeConfig(JSON.parse(localStorage.getItem(KEY_CURRENT)));
     } catch { return null; }
   }
   function loadSaved() {
@@ -92,7 +107,7 @@
     if (!h || !h.startsWith('#c=')) return null;
     try {
       const json = decodeURIComponent(escape(atob(h.slice(3))));
-      return JSON.parse(json);
+      return sanitizeConfig(JSON.parse(json));
     } catch { return null; }
   }
 
@@ -724,6 +739,7 @@
         p.hidden = p.id !== `panel-${id}`;
         p.classList.remove('leaving');
       });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       if (id === 'saved') renderSavedPanel();
       if (id === 'compare') renderComparePanel();
       if (id === 'summary') renderFullSummaryPanel();
@@ -1838,7 +1854,7 @@
           if (!entry) return;
           switch (btn.dataset.act) {
             case 'load':
-              state.config = JSON.parse(JSON.stringify(entry.config));
+              state.config = sanitizeConfig(JSON.parse(JSON.stringify(entry.config))) || autoSelectAll('tsi');
               setSection('parts');
               update();
               break;
@@ -2122,21 +2138,8 @@
     try {
       const json = decodeURIComponent(escape(atob(input)));
       const cfg = JSON.parse(json);
-      if (!cfg.modelId || !findModel(cfg.modelId)) throw new Error('Ungültiges Modell');
-      const loadedPropId = cfg.propellerId || null;
-      const propStillValid = loadedPropId && CATALOG.propellers.some(p => p.id === loadedPropId);
-      state.config = {
-        modelId: cfg.modelId,
-        parts: Array.isArray(cfg.parts) ? cfg.parts : [],
-        engineId: cfg.engineId || null,
-        engineAddons: (cfg.engineAddons && typeof cfg.engineAddons === 'object') ? cfg.engineAddons : {},
-        propellerId: propStillValid ? loadedPropId : null,
-        propellerAddons: (cfg.propellerAddons && typeof cfg.propellerAddons === 'object') ? cfg.propellerAddons : {},
-        avionicsId: (cfg.avionicsId && CATALOG.avionics.some(a => a.id === cfg.avionicsId)) ? cfg.avionicsId : null,
-        avionicsOptions: Array.isArray(cfg.avionicsOptions) ? cfg.avionicsOptions : [],
-        extras: Array.isArray(cfg.extras) ? cfg.extras : [],
-        services: Array.isArray(cfg.services) ? cfg.services : []
-      };
+      if (!cfg || !cfg.modelId || !findModel(cfg.modelId)) throw new Error('Ungültiges Modell');
+      state.config = sanitizeConfig(cfg);
       hideModal('loadModal');
       setSection('parts');
       update();
@@ -2185,7 +2188,9 @@
       avSel && Array.isArray(avSel.options) && avSel.options.some(o => o.id === oid)
     );
     persist();
-    location.hash = encodeConfigToHash(state.config);
+    try {
+      history.replaceState(null, '', location.pathname + location.search + encodeConfigToHash(state.config));
+    } catch {}
     renderModelStage();
     renderSidebar();
     renderHeader();

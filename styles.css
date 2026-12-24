@@ -397,7 +397,7 @@ p { margin: 0 0 0.8em; color: var(--text-dim); }
   .model-photo { display: none !important; }
 
   .header-controls { gap: 6px; flex-shrink: 0; }
-  .icon-btn { display: none; }
+  .icon-btn { width: 34px; height: 34px; }
   .dd-btn { padding: 6px 8px; min-width: 0; font-size: 0.82rem; gap: 4px; }
   .dd-menu { min-width: 110px; font-size: 0.85rem; }
 

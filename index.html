@@ -158,12 +158,12 @@
           <h3>Unverbindliche Anfrage</h3>
           <p class="form-intro">Senden Sie uns Ihre Konfiguration – wir melden uns für ein unverbindliches Erstgespräch. Anschliessend erhalten Sie eine verbindliche Offerte. Alle angezeigten Preise sind UVP.</p>
           <div class="form-row">
-            <label>Vorname<input type="text" name="firstName" required /></label>
-            <label>Nachname<input type="text" name="lastName" required /></label>
+            <label>Vorname<input type="text" name="firstName" autocomplete="given-name" required /></label>
+            <label>Nachname<input type="text" name="lastName" autocomplete="family-name" required /></label>
           </div>
           <div class="form-row">
-            <label>E-Mail<input type="email" name="email" required /></label>
-            <label>Telefon<input type="tel" name="phone" /></label>
+            <label>E-Mail<input type="email" name="email" autocomplete="email" inputmode="email" required /></label>
+            <label>Telefon<input type="tel" name="phone" autocomplete="tel" inputmode="tel" /></label>
           </div>
           <label>Land
             <select name="country">
