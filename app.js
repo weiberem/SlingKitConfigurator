@@ -35,7 +35,7 @@
   const openAvPanels = new Set();
 
   let state = {
-    config: loadCurrent() || initFromURL() || autoSelectAll('tsi'),
+    config: initFromURL() || loadCurrent() || autoSelectAll('tsi'),
     rates: loadRates(),
     currency: loadCurrency(),
     lang: (function () { try { return localStorage.getItem(KEY_LANG) || 'DE'; } catch { return 'DE'; } })(),
@@ -103,12 +103,23 @@
   }
 
   function initFromURL() {
-    const h = location.hash;
-    if (!h || !h.startsWith('#c=')) return null;
-    try {
-      const json = decodeURIComponent(escape(atob(h.slice(3))));
-      return sanitizeConfig(JSON.parse(json));
-    } catch { return null; }
+    const h = (location.hash || '').replace(/^#/, '');
+    if (!h) return null;
+    if (h.startsWith('c=')) {
+      try {
+        const json = decodeURIComponent(escape(atob(h.slice(2))));
+        return sanitizeConfig(JSON.parse(json));
+      } catch { return null; }
+    }
+    // Einfache Modell-Links: #sling2 / #tsi / #highwing (+ Aliasse)
+    const alias = {
+      'sling2': 'sling2', 'sling-2': 'sling2', '2': 'sling2', 'lsa': 'sling2',
+      'tsi': 'tsi', 'sling-tsi': 'tsi', '4': 'tsi',
+      'highwing': 'highwing', 'high-wing': 'highwing', 'hw': 'highwing'
+    };
+    const mid = alias[h.toLowerCase()];
+    if (mid && CATALOG.models.some(m => m.id === mid)) return autoSelectAll(mid);
+    return null;
   }
 
   function encodeConfigToHash(cfg) {
@@ -604,6 +615,7 @@
   /* -------- Renderers -------- */
 
   function renderModelStage() {
+    renderModelPills();
     const host = document.getElementById('modelStage');
     if (!host) return;
     const models = CATALOG.models;
@@ -641,6 +653,17 @@
       img.removeAttribute('src');
       if (bg) { bg.removeAttribute('src'); bg.dataset.loaded = 'false'; }
     }
+  }
+
+  function renderModelPills() {
+    const host = document.getElementById('modelPills');
+    if (!host) return;
+    host.innerHTML = CATALOG.models.map(m =>
+      `<button type="button" class="model-pill ${m.id === state.config.modelId ? 'active' : ''}" data-model="${m.id}">${m.name}</button>`
+    ).join('');
+    host.querySelectorAll('.model-pill').forEach(b => {
+      b.addEventListener('click', () => switchModel(b.dataset.model));
+    });
   }
 
   function candidatePaths(p) {

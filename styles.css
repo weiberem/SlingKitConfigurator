@@ -2011,3 +2011,31 @@ p { margin: 0 0 0.8em; color: var(--text-dim); }
     cursor: pointer;
   }
 }
+
+
+/* ---------- Mobile Modell-Umschalter ---------- */
+
+.model-pills { display: none; }
+
+@media (max-width: 720px) {
+  .model-pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 0 0 14px;
+  }
+  .model-pill {
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--bg-card);
+    color: var(--text-dim);
+    font: 600 0.82rem 'Inter', sans-serif;
+    cursor: pointer;
+  }
+  .model-pill.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+}
